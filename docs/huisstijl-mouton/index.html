@@ -1,0 +1,22 @@
+<!doctype html><html lang="nl-BE"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Beveiligde pagina</title>
+<style>*{box-sizing:border-box;margin:0}body{font:400 16px/1.5 system-ui,-apple-system,Arial,sans-serif;background:#fff;color:#000}
+.gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#203114}.gate form{background:#fff;padding:32px;width:100%;max-width:400px}.gate h1{font-size:24px;color:#203114;margin-bottom:8px}.gate label{display:block;margin:20px 0 6px;font-weight:600}.gate input{width:100%;font-size:16px;padding:12px;border:1px solid #777;border-radius:3px}.gate button{margin-top:16px;width:100%;font:700 16px system-ui,Arial,sans-serif;padding:13px;border:0;border-radius:6px;background:#475D2F;color:#fff;cursor:pointer}.gate button:disabled{opacity:.6}.gate p[role]{color:#B23A2A;min-height:24px;margin-top:12px}</style></head>
+<body><main class="gate"><form><h1>Beveiligde pagina</h1><p>Vul het wachtwoord in dat je van Manjana kreeg.</p><label for="pw">Wachtwoord</label><input id="pw" type="password" autocomplete="current-password" required autofocus><button>Openen</button><p role="alert"></p></form></main>
+<script>
+const SALT="V/dcK6LKCbr781YlQRjIkA==",ITER=600000;let key;const cache={};
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function open_(id){const r=await fetch(`m/${id}.bin`);if(!r.ok)throw new Error("net");const b=new Uint8Array(await r.arrayBuffer());return crypto.subtle.decrypt({name:"AES-GCM",iv:b.slice(0,12)},key,b.slice(12))}
+const url=(id,type)=>cache[id]??=open_(id).then(b=>URL.createObjectURL(new Blob([b],{type}))).catch(e=>{delete cache[id];throw e});
+document.querySelector("form").onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector("button"),m=f.querySelector("[role]");b.disabled=true;b.textContent="Even geduld";m.textContent="";
+ try{const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(f.pw.value.trim()),"PBKDF2",false,["deriveKey"]);
+ key=await crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt:b64(SALT),iterations:ITER},k,{name:"AES-GCM",length:256},false,["decrypt"]);
+ show(new TextDecoder().decode(await open_("page")))}
+ catch(x){m.textContent=x.message==="net"?"De pagina laadt niet. Probeer het opnieuw.":"Dit wachtwoord klopt niet.";b.disabled=false;b.textContent="Openen"}};
+function show(html){const d=new DOMParser().parseFromString(html,"text/html");document.title=d.title;document.querySelector("style").replaceWith(...d.querySelectorAll("style"));d.querySelectorAll("script").forEach(s=>s.remove());document.body.replaceWith(document.adoptNode(d.body));scrollTo(0,0);
+ const root=document.documentElement,sw=document.querySelector("[data-swirl]");url(sw.dataset.swirl,"image/jpeg").then(u=>root.style.setProperty("--swirl",`url("${u}")`));
+ const io=new IntersectionObserver(l=>l.forEach(async x=>{if(!x.isIntersecting)return;io.unobserve(x.target);const t=x.target;if(t.dataset.m)t.src=await url(t.dataset.m,t.dataset.t);if(t.dataset.poster)t.poster=await url(t.dataset.poster,"image/jpeg")}),{rootMargin:"600px"});
+ document.querySelectorAll("[data-m],[data-poster]").forEach(x=>io.observe(x));
+ document.querySelectorAll("video[data-v]").forEach(v=>{v.controls=false;const p=document.createElement("button");p.className="btn play";p.textContent="Afspelen";v.parentNode.style.position="relative";v.after(p);p.onclick=async()=>{p.textContent="Laden";p.disabled=true;try{v.src=await url(v.dataset.v,"video/mp4");v.controls=true;p.remove();v.play().catch(()=>{})}catch{p.textContent="Opnieuw";p.disabled=false}}});
+ document.querySelectorAll("a[data-d]").forEach(a=>a.onclick=async e=>{e.preventDefault();if(a.dataset.busy)return;a.dataset.busy=1;const s=a.querySelector(".cap span")||a,o=s.textContent;s.textContent="Even geduld";try{const u=await url(a.dataset.d,a.dataset.t),l=document.createElement("a");l.href=u;l.download=a.dataset.n;document.body.append(l);l.click();l.remove();s.textContent=o}catch{s.textContent="Mislukt, probeer opnieuw"}delete a.dataset.busy});
+ document.querySelectorAll(".hex").forEach(b=>b.onclick=async()=>{const t=b.textContent;if(t[0]!=="#")return;try{await navigator.clipboard.writeText(t);b.textContent="Gekopieerd";setTimeout(()=>b.textContent=t,1200)}catch{}})}
+</script></body></html>
